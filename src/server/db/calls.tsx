@@ -1,42 +1,66 @@
 "use server";
 
 import { db } from "~/server/db";
-import { between, max, min } from "drizzle-orm";
+import { between, max, min, sql, avg } from "drizzle-orm";
 import { oncData } from "~/server/db/schema";
+import { format, differenceInDays, differenceInMonths } from "date-fns";
+
 export const getHistData = async (
   selectedFields: string[],
   fromDate: Date,
   toDate: Date,
 ) => {
+  const daysDifference = differenceInDays(toDate, fromDate);
+  const monthsDifference = differenceInMonths(toDate, fromDate);
+
+  let aggregation: "hour" | "day" | "month" | "year" = "hour";
+  let dateFormat: string;
+
+  if (daysDifference <= 2) {
+    aggregation = "hour";
+    dateFormat = "dd HH:mm";
+  } else if (daysDifference > 2 && daysDifference <= 30) {
+    aggregation = "day";
+    dateFormat = "MM-dd";
+  } else if (monthsDifference > 1 && monthsDifference <= 30) {
+    aggregation = "month";
+    dateFormat = "yyyy-MM";
+  } else {
+    aggregation = "year";
+    dateFormat = "yyyy";
+  }
+
   const data = await db
     .select({
-      date: oncData.date,
+      date: sql`DATE_TRUNC(${aggregation}, ${oncData.date}::timestamp)`,
       ...(selectedFields.includes("conductivity")
-        ? { conductivity: oncData.conductivity }
+        ? { conductivity: avg(oncData.conductivity) }
         : {}),
       ...(selectedFields.includes("density")
-        ? { density: oncData.density }
+        ? { density: avg(oncData.density) }
         : {}),
       ...(selectedFields.includes("salinity")
-        ? { salinity: oncData.salinity }
+        ? { salinity: avg(oncData.salinity) }
         : {}),
       ...(selectedFields.includes("pressure")
-        ? { pressure: oncData.pressure }
+        ? { pressure: avg(oncData.pressure) }
         : {}),
       ...(selectedFields.includes("temperature")
-        ? { temperature: oncData.temperature }
+        ? { temperature: avg(oncData.temperature) }
         : {}),
       ...(selectedFields.includes("turbidity")
-        ? { turbidity: oncData.turbidity }
+        ? { turbidity: avg(oncData.turbidity) }
         : {}),
       ...(selectedFields.includes("chlorophyll")
-        ? { chlorophyll: oncData.chlorophyll }
+        ? { chlorophyll: avg(oncData.chlorophyll) }
         : {}),
-      ...(selectedFields.includes("oxygen") ? { oxygen: oncData.oxygen } : {}),
+      ...(selectedFields.includes("oxygen")
+        ? { oxygen: avg(oncData.oxygen) }
+        : {}),
     })
     .from(oncData)
-    .where(between(oncData.date, fromDate, toDate));
-  //.limit(10);
+    .where(between(oncData.date, fromDate, toDate))
+    .groupBy(oncData.date);
 
   return data;
 };
@@ -50,7 +74,7 @@ export const getDateRange = async () => {
 };
 
 export type oncDataSelect = {
-  date: Date | null;
+  date: string | Date | null;
   conductivity?: number | null;
   density?: number | null;
   salinity?: number | null;

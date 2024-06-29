@@ -3,7 +3,7 @@
 import {
   LineChart,
   Line,
-  CartesianGrid,
+  //CartesianGrid,
   XAxis,
   YAxis,
   Tooltip,

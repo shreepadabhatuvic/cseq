@@ -1,12 +1,8 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import MultiLineChart from "./lineChart";
-import {
-  getDateRange,
-  getHistData,
-  type oncDataSelect,
-} from "~/server/db/calls";
+import { getHistData, type oncDataSelect } from "~/server/db/calls";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import {
   DropdownMenu,
@@ -14,74 +10,48 @@ import {
   DropdownMenuTrigger,
   DropdownMenuCheckboxItem,
 } from "./ui/dropdown-menu";
+import { Popover, PopoverTrigger, PopoverContent } from "./ui/popover";
 import { Button } from "./ui/button";
 import { oncData } from "~/server/db/schema";
 import { Calendar } from "./ui/calendar";
+import { Calendar as CalendarIcon } from "lucide-react";
 import { type DateRange } from "react-day-picker";
-import { subDays } from "date-fns";
+import { format } from "date-fns";
+import { cn } from "~/lib/utils";
 
-const HistLineChart = () => {
-  const [res, setRes] = React.useState<oncDataSelect[]>([]);
-  const [selectedFields, setSelectedFields] = React.useState<string[]>([
+type HistLineChartProps = {
+  startDate?: Date;
+  endDate?: Date;
+};
+
+const HistLineChart = ({ startDate, endDate }: HistLineChartProps) => {
+  const [res, setRes] = useState<oncDataSelect[]>([]);
+  const [selectedFields, setSelectedFields] = useState<string[]>([
     "chlorophyll",
   ]);
-  const [dateRange, setDateRange] = React.useState<DateRange | undefined>({
-    from: subDays(new Date(), 30),
-    to: new Date(),
+  const [dateRange, setDateRange] = useState<DateRange>({
+    from: startDate,
+    to: endDate,
   });
 
-  React.useEffect(() => {
-    const dateRange = async () => {
-      try {
-        const result = await getDateRange();
-        setDateRange(() => {
-          if (result[0]?.startDate && result[0].endDate) {
-            return {
-              from: new Date(result[0].startDate),
-              to: new Date(result[0].endDate),
-            };
-          }
-          return undefined;
-        });
-      } catch (error) {
-        console.error("Error fetching data:", error);
-      }
-    };
+  useEffect(() => {
     const fetchData = async () => {
       try {
-        const rangeRes = await getDateRange();
-        if (rangeRes[0]?.startDate && rangeRes[0].endDate) {
-          const result = await getHistData(
-            selectedFields,
-            rangeRes[0].startDate,
-            rangeRes[0].endDate,
-          );
-          setDateRange(() => {
-            if (rangeRes[0]?.startDate && rangeRes[0].endDate) {
-              return {
-                from: new Date(rangeRes[0].startDate),
-                to: new Date(rangeRes[0].endDate),
-              };
-            }
-            return undefined;
-          });
-          setRes(() => result);
-        } else {
-          console.error("Date range is undefined or incomplete.");
-        }
+        const result = (await getHistData(
+          selectedFields,
+          dateRange.from ? dateRange.from : new Date(),
+          dateRange.to ? dateRange.to : new Date(),
+        )) as oncDataSelect[];
+        setRes(() => result);
       } catch (error) {
         console.error("Error fetching data:", error);
       }
     };
-
-    dateRange().catch((error) => {
-      console.error("Unhandled promise rejection:", error);
-    });
 
     fetchData().catch((error) => {
       console.error("Unhandled promise rejection:", error);
     });
-  }, [selectedFields]);
+  }, [selectedFields, dateRange]);
 
   const handleCheckboxChange = (field: string) => {
     setSelectedFields((prevSelectedFields) => {
@@ -99,23 +69,46 @@ const HistLineChart = () => {
         <div className="flex items-center justify-between gap-4">
           <CardTitle>Historical Data</CardTitle>
           <div className="flex items-center gap-4">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" className="pl-15 pr-15 pb-2 pt-2">
-                  Range
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  id="date"
+                  variant={"outline"}
+                  className={cn(
+                    "w-[300px] justify-start text-left font-normal",
+                    !dateRange && "text-muted-foreground",
+                  )}
+                >
+                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  {dateRange?.from ? (
+                    dateRange.to ? (
+                      <>
+                        {format(dateRange.from, "LLL dd, y")} -{" "}
+                        {format(dateRange.to, "LLL dd, y")}
+                      </>
+                    ) : (
+                      format(dateRange.from, "LLL dd, y")
+                    )
+                  ) : (
+                    <span>Pick a date</span>
+                  )}
                 </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
                 <Calendar
+                  initialFocus
                   mode="range"
-                  numberOfMonths={2}
-                  disabled={{ after: new Date() }}
-                  selected={dateRange}
-                  onSelect={setDateRange}
                   defaultMonth={dateRange?.from}
+                  selected={dateRange}
+                  onSelect={(range) => {
+                    if (range) {
+                      setDateRange(range);
+                    }
+                  }}
+                  numberOfMonths={2}
                 />
-              </DropdownMenuContent>
-            </DropdownMenu>
+              </PopoverContent>
+            </Popover>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" className="pl-15 pr-15 pb-2 pt-2">
