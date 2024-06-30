@@ -16,7 +16,7 @@ import { oncData } from "~/server/db/schema";
 import { Calendar } from "./ui/calendar";
 import { Calendar as CalendarIcon } from "lucide-react";
 import { type DateRange } from "react-day-picker";
-import { format } from "date-fns";
+import { format, differenceInDays, differenceInMonths } from "date-fns";
 import { cn } from "~/lib/utils";
 
 type HistLineChartProps = {
@@ -33,8 +33,26 @@ const HistLineChart = ({ startDate, endDate }: HistLineChartProps) => {
     from: startDate,
     to: endDate,
   });
+  const [aggregation, setAggregation] = useState<
+    "hour" | "day" | "month" | "year"
+  >("hour");
 
   useEffect(() => {
+    const daysDifference = differenceInDays(dateRange.to!, dateRange.from!);
+    const monthsDifference = differenceInMonths(dateRange.to!, dateRange.from!);
+    let aggregation: "hour" | "day" | "month" | "year" = "hour";
+    if (daysDifference <= 2) {
+      aggregation = "hour";
+    } else if (daysDifference > 2 && daysDifference <= 30) {
+      aggregation = "day";
+    } else if (monthsDifference > 1 && monthsDifference <= 30) {
+      aggregation = "month";
+    } else {
+      aggregation = "year";
+    }
+
+    setAggregation(() => aggregation);
+
     const fetchData = async () => {
       try {
         const result = (await getHistData(
@@ -136,7 +154,11 @@ const HistLineChart = ({ startDate, endDate }: HistLineChartProps) => {
         </div>
       </CardHeader>
       <CardContent>
-        <MultiLineChart data={res} selectedFields={selectedFields} />
+        <MultiLineChart
+          data={res}
+          selectedFields={selectedFields}
+          aggregation={aggregation}
+        />
       </CardContent>
     </Card>
   );

@@ -3,7 +3,6 @@
 import {
   LineChart,
   Line,
-  //CartesianGrid,
   XAxis,
   YAxis,
   Tooltip,
@@ -16,6 +15,7 @@ import type { oncDataSelect } from "~/server/db/calls";
 type lineChartProps = {
   data: oncDataSelect[];
   selectedFields: string[];
+  aggregation?: "hour" | "day" | "month" | "year";
 };
 
 const generateRandomColor = () => {
@@ -27,7 +27,11 @@ const generateRandomColor = () => {
   return color;
 };
 
-const MultiLineChart = ({ data, selectedFields }: lineChartProps) => {
+const MultiLineChart = ({
+  data,
+  selectedFields,
+  aggregation,
+}: lineChartProps) => {
   if (!data) return null;
   return (
     <ResponsiveContainer width="100%" height={500}>
@@ -45,10 +49,19 @@ const MultiLineChart = ({ data, selectedFields }: lineChartProps) => {
             stroke={generateRandomColor()}
           />
         ))}
-        {/*<CartesianGrid stroke="#ccc" strokeDasharray="5 5" />*/}
         <XAxis
           dataKey="date"
-          tickFormatter={(x) => `${format(x, "dd/MM/yy")}`}
+          tickFormatter={(x) => {
+            if (aggregation === "hour") {
+              return format(new Date(x as Date), "dd HH:mm");
+            } else if (aggregation === "day") {
+              return format(new Date(x as Date), "dd MMM");
+            } else if (aggregation === "month") {
+              return format(new Date(x as Date), "MMM yy");
+            } else {
+              return format(new Date(x as Date), "yyyy");
+            }
+          }}
         />
         <YAxis />
         <Tooltip />

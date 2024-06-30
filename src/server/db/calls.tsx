@@ -1,66 +1,70 @@
 "use server";
 
 import { db } from "~/server/db";
-import { between, max, min, sql, avg } from "drizzle-orm";
+import { between, max, min, sql, avg, lte, and, lt } from "drizzle-orm";
 import { oncData } from "~/server/db/schema";
-import { format, differenceInDays, differenceInMonths } from "date-fns";
 
 export const getHistData = async (
   selectedFields: string[],
   fromDate: Date,
-  toDate: Date,
+  toDate: Date
 ) => {
-  const daysDifference = differenceInDays(toDate, fromDate);
-  const monthsDifference = differenceInMonths(toDate, fromDate);
-
-  let aggregation: "hour" | "day" | "month" | "year" = "hour";
-  let dateFormat: string;
-
-  if (daysDifference <= 2) {
-    aggregation = "hour";
-    dateFormat = "dd HH:mm";
-  } else if (daysDifference > 2 && daysDifference <= 30) {
-    aggregation = "day";
-    dateFormat = "MM-dd";
-  } else if (monthsDifference > 1 && monthsDifference <= 30) {
-    aggregation = "month";
-    dateFormat = "yyyy-MM";
-  } else {
-    aggregation = "year";
-    dateFormat = "yyyy";
-  }
+  const fullData = db.$with("fullData").as(
+    db
+      .select({
+        id: oncData.id,
+        date: oncData.date,
+        bucket: sql<number>`NTILE(20) OVER (ORDER BY ${oncData.id})`.as(
+          "bucket"
+        ),
+        conductivity: oncData.conductivity,
+        density: oncData.density,
+        salinity: oncData.salinity,
+        pressure: oncData.pressure,
+        temperature: oncData.temperature,
+        turbidity: oncData.turbidity,
+        chlorophyll: oncData.chlorophyll,
+        oxygen: oncData.oxygen
+      })
+      .from(oncData)
+      .where(between(oncData.date, fromDate, toDate))
+  );
 
   const data = await db
+    .with(fullData)
     .select({
-      date: sql`DATE_TRUNC(${aggregation}, ${oncData.date}::timestamp)`,
+      bucket: fullData.bucket,
+      date: sql<Date>`TO_TIMESTAMP(PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY CAST(EXTRACT(epoch FROM ${fullData.date}) AS INTEGER)))::TIMESTAMP`.as(
+        "date"
+      ),
       ...(selectedFields.includes("conductivity")
-        ? { conductivity: avg(oncData.conductivity) }
+        ? { conductivity: avg(fullData.conductivity) }
         : {}),
       ...(selectedFields.includes("density")
-        ? { density: avg(oncData.density) }
+        ? { density: avg(fullData.density) }
         : {}),
       ...(selectedFields.includes("salinity")
-        ? { salinity: avg(oncData.salinity) }
+        ? { salinity: avg(fullData.salinity) }
         : {}),
       ...(selectedFields.includes("pressure")
-        ? { pressure: avg(oncData.pressure) }
+        ? { pressure: avg(fullData.pressure) }
         : {}),
       ...(selectedFields.includes("temperature")
-        ? { temperature: avg(oncData.temperature) }
+        ? { temperature: avg(fullData.temperature) }
         : {}),
       ...(selectedFields.includes("turbidity")
-        ? { turbidity: avg(oncData.turbidity) }
+        ? { turbidity: avg(fullData.turbidity) }
         : {}),
       ...(selectedFields.includes("chlorophyll")
-        ? { chlorophyll: avg(oncData.chlorophyll) }
+        ? { chlorophyll: avg(fullData.chlorophyll) }
         : {}),
       ...(selectedFields.includes("oxygen")
-        ? { oxygen: avg(oncData.oxygen) }
-        : {}),
+        ? { oxygen: avg(fullData.oxygen) }
+        : {})
     })
-    .from(oncData)
-    .where(between(oncData.date, fromDate, toDate))
-    .groupBy(oncData.date);
+    .from(fullData)
+    .groupBy(fullData.bucket)
+    .orderBy(fullData.bucket);
 
   return data;
 };
@@ -74,7 +78,8 @@ export const getDateRange = async () => {
 };
 
 export type oncDataSelect = {
-  date: string | Date | null;
+  date: Date | null;
+  bucket?: number | null;
   conductivity?: number | null;
   density?: number | null;
   salinity?: number | null;
