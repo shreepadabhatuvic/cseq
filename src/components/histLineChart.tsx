@@ -2,13 +2,13 @@
 
 import React, { useEffect, useState } from "react";
 import MultiLineChart from "./lineChart";
-import { getHistData, type oncDataSelect } from "~/server/db/calls";
+import { getHistData, type oncDataSelect, getStats } from "~/server/db/calls";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
-  DropdownMenuCheckboxItem,
+  DropdownMenuCheckboxItem
 } from "./ui/dropdown-menu";
 import { Popover, PopoverTrigger, PopoverContent } from "./ui/popover";
 import { Button } from "./ui/button";
@@ -18,6 +18,7 @@ import { Calendar as CalendarIcon } from "lucide-react";
 import { type DateRange } from "react-day-picker";
 import { format, differenceInDays, differenceInMonths } from "date-fns";
 import { cn } from "~/lib/utils";
+import { Separator } from "./ui/separator";
 
 type HistLineChartProps = {
   startDate?: Date;
@@ -27,11 +28,11 @@ type HistLineChartProps = {
 const HistLineChart = ({ startDate, endDate }: HistLineChartProps) => {
   const [res, setRes] = useState<oncDataSelect[]>([]);
   const [selectedFields, setSelectedFields] = useState<string[]>([
-    "chlorophyll",
+    "chlorophyll"
   ]);
   const [dateRange, setDateRange] = useState<DateRange>({
     from: startDate,
-    to: endDate,
+    to: endDate
   });
   const [aggregation, setAggregation] = useState<
     "hour" | "day" | "month" | "year"
@@ -55,12 +56,23 @@ const HistLineChart = ({ startDate, endDate }: HistLineChartProps) => {
 
     const fetchData = async () => {
       try {
-        const result = (await getHistData(
+        const dataPointsCall: Promise<oncDataSelect[]> = getHistData(
           selectedFields,
           dateRange.from ? dateRange.from : new Date(),
-          dateRange.to ? dateRange.to : new Date(),
-        )) as oncDataSelect[];
-        setRes(() => result);
+          dateRange.to ? dateRange.to : new Date()
+        ) as Promise<oncDataSelect[]>;
+
+        const statsCall = getStats(
+          selectedFields,
+          dateRange.from!,
+          dateRange.to!
+        );
+        const [dataPoints, stats] = await Promise.all([
+          dataPointsCall,
+          statsCall
+        ]);
+        setRes(() => dataPoints);
+        console.log(stats);
       } catch (error) {
         console.error("Error fetching data:", error);
       }
@@ -94,7 +106,7 @@ const HistLineChart = ({ startDate, endDate }: HistLineChartProps) => {
                   variant={"outline"}
                   className={cn(
                     "w-[300px] justify-start text-left font-normal",
-                    !dateRange && "text-muted-foreground",
+                    !dateRange && "text-muted-foreground"
                   )}
                 >
                   <CalendarIcon className="mr-2 h-4 w-4" />
@@ -160,6 +172,10 @@ const HistLineChart = ({ startDate, endDate }: HistLineChartProps) => {
           aggregation={aggregation}
         />
       </CardContent>
+      <div className="flex items-center justify-center">
+        <Separator className="w-11/12" />
+        <CardContent></CardContent>
+      </div>
     </Card>
   );
 };
