@@ -200,19 +200,15 @@ const HistLineChart = ({ startDate, endDate }: HistLineChartProps) => {
           </div>
         </div>
       </CardHeader>
-      <div className="flex-col items-center justify-center">
-        <CardContent>
-          <MultiLineChart
-            data={res}
-            selectedFields={selectedFields}
-            aggregation={aggregation}
-          />
-        </CardContent>
+      <CardContent>
+        <MultiLineChart
+          data={res}
+          selectedFields={selectedFields}
+          aggregation={aggregation}
+        />
         <Separator className="my-4" />
-        <CardContent className="m-10">
-          <StatTable columns={columns} data={statData} />
-        </CardContent>
-      </div>
+        <StatTable columns={columns} data={statData} />
+      </CardContent>
     </Card>
   );
 };

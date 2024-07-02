@@ -43,19 +43,17 @@ const MultiLineChart = ({
       >
         {selectedFields.map((field, idx) => {
           return (
-            <>
-              <Line
-                type="monotone"
-                dataKey={`${field}`}
-                key={idx}
-                name={`${field}`}
-                dot={false}
-                stroke={cMap.get(field)}
-              />
-              <YAxis />
-            </>
+            <Line
+              type="monotone"
+              dataKey={`${field}`}
+              name={`${field}`}
+              key={idx}
+              dot={false}
+              stroke={cMap.get(field)}
+            />
           );
         })}
+        <YAxis />
         <XAxis
           dataKey="date"
           tickFormatter={(x) => {
