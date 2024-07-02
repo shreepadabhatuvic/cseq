@@ -111,6 +111,136 @@ export const getStats = async (
               )
           }
         : {}),
+      ...(selectedFields.includes("density")
+        ? {
+            minDensity: min(oncData.density),
+            maxDensity: max(oncData.density),
+            avgDensity: avg(oncData.density),
+            cntDensity: count(oncData.density),
+            stdDensity: sql<number>`STDDEV_SAMP(${oncData.density})`.as(
+              "stdDensity"
+            ),
+            varDensity: sql<number>`VAR_SAMP(${oncData.density})`.as(
+              "varDensity"
+            ),
+            p25Density:
+              sql<number>`PERCENTILE_DISC(0.25) WITHIN GROUP (ORDER BY ${oncData.density})`.as(
+                "p25Density"
+              ),
+            p50Density:
+              sql<number>`PERCENTILE_DISC(0.5) WITHIN GROUP (ORDER BY ${oncData.density})`.as(
+                "p50Density"
+              ),
+            p75Density:
+              sql<number>`PERCENTILE_DISC(0.75) WITHIN GROUP (ORDER BY ${oncData.density})`.as(
+                "p75Density"
+              )
+          }
+        : {}),
+      ...(selectedFields.includes("salinity")
+        ? {
+            minSalinity: min(oncData.salinity),
+            maxSalinity: max(oncData.salinity),
+            avgSalinity: avg(oncData.salinity),
+            cntSalinity: count(oncData.salinity),
+            stdSalinity: sql<number>`STDDEV_SAMP(${oncData.salinity})`.as(
+              "stdSalinity"
+            ),
+            varSalinity: sql<number>`VAR_SAMP(${oncData.salinity})`.as(
+              "varSalinity"
+            ),
+            p25Salinity:
+              sql<number>`PERCENTILE_DISC(0.25) WITHIN GROUP (ORDER BY ${oncData.salinity})`.as(
+                "p25Salinity"
+              ),
+            p50Salinity:
+              sql<number>`PERCENTILE_DISC(0.5) WITHIN GROUP (ORDER BY ${oncData.salinity})`.as(
+                "p50Salinity"
+              ),
+            p75Salinity:
+              sql<number>`PERCENTILE_DISC(0.75) WITHIN GROUP (ORDER BY ${oncData.salinity})`.as(
+                "p75Salinity"
+              )
+          }
+        : {}),
+      ...(selectedFields.includes("pressure")
+        ? {
+            minPressure: min(oncData.pressure),
+            maxPressure: max(oncData.pressure),
+            avgPressure: avg(oncData.pressure),
+            cntPressure: count(oncData.pressure),
+            stdPressure: sql<number>`STDDEV_SAMP(${oncData.pressure})`.as(
+              "stdPressure"
+            ),
+            varPressure: sql<number>`VAR_SAMP(${oncData.pressure})`.as(
+              "varPressure"
+            ),
+            p25Pressure:
+              sql<number>`PERCENTILE_DISC(0.25) WITHIN GROUP (ORDER BY ${oncData.pressure})`.as(
+                "p25Pressure"
+              ),
+            p50Pressure:
+              sql<number>`PERCENTILE_DISC(0.5) WITHIN GROUP (ORDER BY ${oncData.pressure})`.as(
+                "p50Pressure"
+              ),
+            p75Pressure:
+              sql<number>`PERCENTILE_DISC(0.75) WITHIN GROUP (ORDER BY ${oncData.pressure})`.as(
+                "p75Pressure"
+              )
+          }
+        : {}),
+      ...(selectedFields.includes("temperature")
+        ? {
+            minTemperature: min(oncData.temperature),
+            maxTemperature: max(oncData.temperature),
+            avgTemperature: avg(oncData.temperature),
+            cntTemperature: count(oncData.temperature),
+            stdTemperature: sql<number>`STDDEV_SAMP(${oncData.temperature})`.as(
+              "stdTemperature"
+            ),
+            varTemperature: sql<number>`VAR_SAMP(${oncData.temperature})`.as(
+              "varTemperature"
+            ),
+            p25Temperature:
+              sql<number>`PERCENTILE_DISC(0.25) WITHIN GROUP (ORDER BY ${oncData.temperature})`.as(
+                "p25Temperature"
+              ),
+            p50Temperature:
+              sql<number>`PERCENTILE_DISC(0.5) WITHIN GROUP (ORDER BY ${oncData.temperature})`.as(
+                "p50Temperature"
+              ),
+            p75Temperature:
+              sql<number>`PERCENTILE_DISC(0.75) WITHIN GROUP (ORDER BY ${oncData.temperature})`.as(
+                "p75Temperature"
+              )
+          }
+        : {}),
+      ...(selectedFields.includes("turbidity")
+        ? {
+            minTurbidity: min(oncData.turbidity),
+            maxTurbidity: max(oncData.turbidity),
+            avgTurbidity: avg(oncData.turbidity),
+            cntTurbidity: count(oncData.turbidity),
+            stdTurbidity: sql<number>`STDDEV_SAMP(${oncData.turbidity})`.as(
+              "stdTurbidity"
+            ),
+            varTurbidity: sql<number>`VAR_SAMP(${oncData.turbidity})`.as(
+              "varTurbidity"
+            ),
+            p25Turbidity:
+              sql<number>`PERCENTILE_DISC(0.25) WITHIN GROUP (ORDER BY ${oncData.turbidity})`.as(
+                "p25Turbidity"
+              ),
+            p50Turbidity:
+              sql<number>`PERCENTILE_DISC(0.5) WITHIN GROUP (ORDER BY ${oncData.turbidity})`.as(
+                "p50Turbidity"
+              ),
+            p75Turbidity:
+              sql<number>`PERCENTILE_DISC(0.75) WITHIN GROUP (ORDER BY ${oncData.turbidity})`.as(
+                "p75Turbidity"
+              )
+          }
+        : {}),
       ...(selectedFields.includes("chlorophyll")
         ? {
             minChlorophyll: min(oncData.chlorophyll),
@@ -136,10 +266,35 @@ export const getStats = async (
                 "p75Chlorophyll"
               )
           }
+        : {}),
+      ...(selectedFields.includes("oxygen")
+        ? {
+            minOxygen: min(oncData.oxygen),
+            maxOxygen: max(oncData.oxygen),
+            avgOxygen: avg(oncData.oxygen),
+            cntOxygen: count(oncData.oxygen),
+            stdOxygen: sql<number>`STDDEV_SAMP(${oncData.oxygen})`.as(
+              "stdOxygen"
+            ),
+            varOxygen: sql<number>`VAR_SAMP(${oncData.oxygen})`.as("varOxygen"),
+            p25Oxygen:
+              sql<number>`PERCENTILE_DISC(0.25) WITHIN GROUP (ORDER BY ${oncData.oxygen})`.as(
+                "p25Oxygen"
+              ),
+            p50Oxygen:
+              sql<number>`PERCENTILE_DISC(0.5) WITHIN GROUP (ORDER BY ${oncData.oxygen})`.as(
+                "p50Oxygen"
+              ),
+            p75Oxygen:
+              sql<number>`PERCENTILE_DISC(0.75) WITHIN GROUP (ORDER BY ${oncData.oxygen})`.as(
+                "p75Oxygen"
+              )
+          }
         : {})
     })
     .from(oncData)
-    .where(between(oncData.date, fromDate, toDate));
+    .where(between(oncData.date, fromDate, toDate))
+    .limit(1);
 
   return data;
 };
@@ -155,4 +310,79 @@ export type oncDataSelect = {
   turbidity?: number | null;
   chlorophyll?: number | null;
   oxygen?: number | null;
+};
+
+export type oncStatsType = {
+  minConductivity?: number | null;
+  maxConductivity?: number | null;
+  avgConductivity?: number | null;
+  cntConductivity?: number | null;
+  stdConductivity?: number | null;
+  varConductivity?: number | null;
+  p25Conductivity?: number | null;
+  p50Conductivity?: number | null;
+  p75Conductivity?: number | null;
+  minDensity?: number | null;
+  maxDensity?: number | null;
+  avgDensity?: number | null;
+  cntDensity?: number | null;
+  stdDensity?: number | null;
+  varDensity?: number | null;
+  p25Density?: number | null;
+  p50Density?: number | null;
+  p75Density?: number | null;
+  minSalinity?: number | null;
+  maxSalinity?: number | null;
+  avgSalinity?: number | null;
+  cntSalinity?: number | null;
+  stdSalinity?: number | null;
+  varSalinity?: number | null;
+  p25Salinity?: number | null;
+  p50Salinity?: number | null;
+  p75Salinity?: number | null;
+  minPressure?: number | null;
+  maxPressure?: number | null;
+  avgPressure?: number | null;
+  cntPressure?: number | null;
+  stdPressure?: number | null;
+  varPressure?: number | null;
+  p25Pressure?: number | null;
+  p50Pressure?: number | null;
+  p75Pressure?: number | null;
+  minTemperature?: number | null;
+  maxTemperature?: number | null;
+  avgTemperature?: number | null;
+  cntTemperature?: number | null;
+  stdTemperature?: number | null;
+  varTemperature?: number | null;
+  p25Temperature?: number | null;
+  p50Temperature?: number | null;
+  p75Temperature?: number | null;
+  minTurbidity?: number | null;
+  maxTurbidity?: number | null;
+  avgTurbidity?: number | null;
+  cntTurbidity?: number | null;
+  stdTurbidity?: number | null;
+  varTurbidity?: number | null;
+  p25Turbidity?: number | null;
+  p50Turbidity?: number | null;
+  p75Turbidity?: number | null;
+  minChlorophyll?: number | null;
+  maxChlorophyll?: number | null;
+  avgChlorophyll?: number | null;
+  cntChlorophyll?: number | null;
+  stdChlorophyll?: number | null;
+  varChlorophyll?: number | null;
+  p25Chlorophyll?: number | null;
+  p50Chlorophyll?: number | null;
+  p75Chlorophyll?: number | null;
+  minOxygen?: number | null;
+  maxOxygen?: number | null;
+  avgOxygen?: number | null;
+  cntOxygen?: number | null;
+  stdOxygen?: number | null;
+  varOxygen?: number | null;
+  p25Oxygen?: number | null;
+  p50Oxygen?: number | null;
+  p75Oxygen?: number | null;
 };

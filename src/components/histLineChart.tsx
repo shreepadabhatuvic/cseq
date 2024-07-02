@@ -2,7 +2,12 @@
 
 import React, { useEffect, useState } from "react";
 import MultiLineChart from "./lineChart";
-import { getHistData, type oncDataSelect, getStats } from "~/server/db/calls";
+import {
+  getHistData,
+  type oncDataSelect,
+  getStats,
+  type oncStatsType
+} from "~/server/db/calls";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import {
   DropdownMenu,
@@ -19,6 +24,8 @@ import { type DateRange } from "react-day-picker";
 import { format, differenceInDays, differenceInMonths } from "date-fns";
 import { cn } from "~/lib/utils";
 import { Separator } from "./ui/separator";
+import { StatTable } from "./dataTable/statTable";
+import { columns, type statTableType } from "~/components/dataTable/columns";
 
 type HistLineChartProps = {
   startDate?: Date;
@@ -27,6 +34,7 @@ type HistLineChartProps = {
 
 const HistLineChart = ({ startDate, endDate }: HistLineChartProps) => {
   const [res, setRes] = useState<oncDataSelect[]>([]);
+  const [statData, setStatData] = useState<statTableType[]>([]);
   const [selectedFields, setSelectedFields] = useState<string[]>([
     "chlorophyll"
   ]);
@@ -62,17 +70,44 @@ const HistLineChart = ({ startDate, endDate }: HistLineChartProps) => {
           dateRange.to ? dateRange.to : new Date()
         ) as Promise<oncDataSelect[]>;
 
-        const statsCall = getStats(
+        const statsCall: Promise<oncStatsType[]> = getStats(
           selectedFields,
           dateRange.from!,
           dateRange.to!
-        );
+        ) as Promise<oncStatsType[]>;
         const [dataPoints, stats] = await Promise.all([
           dataPointsCall,
           statsCall
         ]);
         setRes(() => dataPoints);
-        console.log(stats);
+        setStatData(() =>
+          selectedFields.map((field) => {
+            const component = field.charAt(0).toUpperCase() + field.slice(1);
+
+            const min = `min${component}` as keyof oncStatsType;
+            const max = `max${component}` as keyof oncStatsType;
+            const avg = `avg${component}` as keyof oncStatsType;
+            const cnt = `cnt${component}` as keyof oncStatsType;
+            const std = `std${component}` as keyof oncStatsType;
+            const var_ = `var${component}` as keyof oncStatsType;
+            const p25 = `p25${component}` as keyof oncStatsType;
+            const p50 = `p50${component}` as keyof oncStatsType;
+            const p75 = `p75${component}` as keyof oncStatsType;
+
+            return {
+              component: component,
+              min: stats[0]?.[min] ?? null,
+              max: stats[0]?.[max] ?? null,
+              avg: stats[0]?.[avg] ?? null,
+              cnt: stats[0]?.[cnt] ?? null,
+              std: stats[0]?.[std] ?? null,
+              var: stats[0]?.[var_] ?? null,
+              p25: stats[0]?.[p25] ?? null,
+              p50: stats[0]?.[p50] ?? null,
+              p75: stats[0]?.[p75] ?? null
+            };
+          })
+        );
       } catch (error) {
         console.error("Error fetching data:", error);
       }
@@ -165,16 +200,18 @@ const HistLineChart = ({ startDate, endDate }: HistLineChartProps) => {
           </div>
         </div>
       </CardHeader>
-      <CardContent>
-        <MultiLineChart
-          data={res}
-          selectedFields={selectedFields}
-          aggregation={aggregation}
-        />
-      </CardContent>
-      <div className="flex items-center justify-center">
-        <Separator className="w-11/12" />
-        <CardContent></CardContent>
+      <div className="flex-col items-center justify-center">
+        <CardContent>
+          <MultiLineChart
+            data={res}
+            selectedFields={selectedFields}
+            aggregation={aggregation}
+          />
+        </CardContent>
+        <Separator className="my-4" />
+        <CardContent className="m-10">
+          <StatTable columns={columns} data={statData} />
+        </CardContent>
       </div>
     </Card>
   );
