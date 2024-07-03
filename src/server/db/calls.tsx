@@ -2,7 +2,8 @@
 
 import { db } from "~/server/db";
 import { between, max, min, sql, avg, count } from "drizzle-orm";
-import { oncData } from "~/server/db/schema";
+import { oncData, droneData } from "~/server/db/schema";
+import { type dronePostReqType } from "~/app/api/drone/route";
 
 export const getHistData = async (
   selectedFields: string[],
@@ -295,6 +296,12 @@ export const getStats = async (
     .from(oncData)
     .where(between(oncData.date, fromDate, toDate))
     .limit(1);
+
+  return data;
+};
+
+export const postDroneData = async (row: dronePostReqType) => {
+  const data = await db.insert(droneData).values(row);
 
   return data;
 };

@@ -6,7 +6,7 @@ import {
   index,
   pgTableCreator,
   serial,
-  timestamp,
+  timestamp
 } from "drizzle-orm/pg-core";
 
 /**
@@ -31,9 +31,29 @@ export const oncData = createTable(
     temperature: doublePrecision("Temperature (C)"),
     turbidity: doublePrecision("Turbidity (NTU)"),
     chlorophyll: doublePrecision("Chlorophyll (ug/l)"),
-    oxygen: doublePrecision("Oxygen Concentration Corrected (ml/l)"),
+    oxygen: doublePrecision("Oxygen Concentration Corrected (ml/l)")
   },
   (record) => ({
-    dateIdx: index("date_index").on(record.date),
-  }),
+    dateIdx: index("date_index").on(record.date)
+  })
 );
+
+export const droneData = createTable("dronedata", {
+  id: serial("id").primaryKey(),
+  date: timestamp("date", { withTimezone: false, mode: "date" })
+    .unique()
+    .notNull(),
+  conductivity: doublePrecision("Conductivity (S/m)"),
+  density: doublePrecision("Density (kg/m3)"),
+  salinity: doublePrecision("Salinity (psu)"),
+  pressure: doublePrecision("Pressure (decibar)"),
+  temperature: doublePrecision("Temperature (C)"),
+  turbidity: doublePrecision("Turbidity (NTU)"),
+  chlorophyll: doublePrecision("Chlorophyll (ug/l)"),
+  oxygen: doublePrecision("Oxygen Concentration (ml/l)"),
+  pH: doublePrecision("pH"),
+  depth: doublePrecision("Depth (m)"),
+  latitude: doublePrecision("latitude"),
+  longitude: doublePrecision("longitude"),
+  altitude: doublePrecision("altitude")
+});
