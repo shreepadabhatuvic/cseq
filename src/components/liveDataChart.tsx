@@ -79,6 +79,14 @@ const LiveDataChart = () => {
     fetchData().catch((error) => {
       console.error("Unhandled promise rejection:", error);
     });
+
+    const interval = setInterval(() => {
+      fetchData().catch((error) => {
+        console.error("Unhandled promise rejection:", error);
+      });
+    }, 5000);
+
+    return () => clearInterval(interval);
   }, [selectedFields]);
 
   const handleCheckboxChange = (field: string) => {
