@@ -70,6 +70,65 @@ export const getHistData = async (
   return data;
 };
 
+export const getDroneData = async (selectedFields: string[]) => {
+  const fullData = db.$with("fullData").as(
+    db
+      .select({
+        id: droneData.id,
+        date: droneData.date,
+        bucket: sql<number>`NTILE(20) OVER (ORDER BY ${droneData.id})`.as(
+          "bucket"
+        ),
+        conductivity: droneData.conductivity,
+        density: droneData.density,
+        salinity: droneData.salinity,
+        pressure: droneData.pressure,
+        temperature: droneData.temperature,
+        turbidity: droneData.turbidity,
+        chlorophyll: droneData.chlorophyll,
+        oxygen: droneData.oxygen
+      })
+      .from(droneData)
+  );
+
+  const data = await db
+    .with(fullData)
+    .select({
+      bucket: fullData.bucket,
+      date: sql<Date>`TO_TIMESTAMP(PERCENTILE_DISC(0.5) WITHIN GROUP (ORDER BY CAST(EXTRACT(epoch FROM ${fullData.date}) AS INTEGER)))::TIMESTAMP`.as(
+        "date"
+      ),
+      ...(selectedFields.includes("conductivity")
+        ? { conductivity: avg(fullData.conductivity) }
+        : {}),
+      ...(selectedFields.includes("density")
+        ? { density: avg(fullData.density) }
+        : {}),
+      ...(selectedFields.includes("salinity")
+        ? { salinity: avg(fullData.salinity) }
+        : {}),
+      ...(selectedFields.includes("pressure")
+        ? { pressure: avg(fullData.pressure) }
+        : {}),
+      ...(selectedFields.includes("temperature")
+        ? { temperature: avg(fullData.temperature) }
+        : {}),
+      ...(selectedFields.includes("turbidity")
+        ? { turbidity: avg(fullData.turbidity) }
+        : {}),
+      ...(selectedFields.includes("chlorophyll")
+        ? { chlorophyll: avg(fullData.chlorophyll) }
+        : {}),
+      ...(selectedFields.includes("oxygen")
+        ? { oxygen: avg(fullData.oxygen) }
+        : {})
+    })
+    .from(fullData)
+    .groupBy(fullData.bucket)
+    .orderBy(fullData.bucket);
+
+  return data;
+};
 export const getDateRange = async () => {
   const data = await db
     .select({ startDate: min(oncData.date), endDate: max(oncData.date) })
@@ -295,6 +354,228 @@ export const getStats = async (
     })
     .from(oncData)
     .where(between(oncData.date, fromDate, toDate))
+    .limit(1);
+
+  return data;
+};
+
+export const getDroneStats = async (selectedFields: string[]) => {
+  const data = await db
+    .select({
+      ...(selectedFields.includes("conductivity")
+        ? {
+            minConductivity: min(droneData.conductivity),
+            maxConductivity: max(droneData.conductivity),
+            avgConductivity: avg(droneData.conductivity),
+            cntConductivity: count(droneData.conductivity),
+            stdConductivity:
+              sql<number>`STDDEV_SAMP(${droneData.conductivity})`.as(
+                "stdConductivity"
+              ),
+            varConductivity:
+              sql<number>`VAR_SAMP(${droneData.conductivity})`.as(
+                "varConductivity"
+              ),
+            p25Conductivity:
+              sql<number>`PERCENTILE_DISC(0.25) WITHIN GROUP (ORDER BY ${droneData.conductivity})`.as(
+                "p25Conductivity"
+              ),
+            p50Conductivity:
+              sql<number>`PERCENTILE_DISC(0.5) WITHIN GROUP (ORDER BY ${droneData.conductivity})`.as(
+                "p50Conductivity"
+              ),
+            p75Conductivity:
+              sql<number>`PERCENTILE_DISC(0.75) WITHIN GROUP (ORDER BY ${droneData.conductivity})`.as(
+                "p75Conductivity"
+              )
+          }
+        : {}),
+      ...(selectedFields.includes("density")
+        ? {
+            minDensity: min(droneData.density),
+            maxDensity: max(droneData.density),
+            avgDensity: avg(droneData.density),
+            cntDensity: count(droneData.density),
+            stdDensity: sql<number>`STDDEV_SAMP(${droneData.density})`.as(
+              "stdDensity"
+            ),
+            varDensity: sql<number>`VAR_SAMP(${droneData.density})`.as(
+              "varDensity"
+            ),
+            p25Density:
+              sql<number>`PERCENTILE_DISC(0.25) WITHIN GROUP (ORDER BY ${droneData.density})`.as(
+                "p25Density"
+              ),
+            p50Density:
+              sql<number>`PERCENTILE_DISC(0.5) WITHIN GROUP (ORDER BY ${droneData.density})`.as(
+                "p50Density"
+              ),
+            p75Density:
+              sql<number>`PERCENTILE_DISC(0.75) WITHIN GROUP (ORDER BY ${droneData.density})`.as(
+                "p75Density"
+              )
+          }
+        : {}),
+      ...(selectedFields.includes("salinity")
+        ? {
+            minSalinity: min(droneData.salinity),
+            maxSalinity: max(droneData.salinity),
+            avgSalinity: avg(droneData.salinity),
+            cntSalinity: count(droneData.salinity),
+            stdSalinity: sql<number>`STDDEV_SAMP(${droneData.salinity})`.as(
+              "stdSalinity"
+            ),
+            varSalinity: sql<number>`VAR_SAMP(${droneData.salinity})`.as(
+              "varSalinity"
+            ),
+            p25Salinity:
+              sql<number>`PERCENTILE_DISC(0.25) WITHIN GROUP (ORDER BY ${droneData.salinity})`.as(
+                "p25Salinity"
+              ),
+            p50Salinity:
+              sql<number>`PERCENTILE_DISC(0.5) WITHIN GROUP (ORDER BY ${droneData.salinity})`.as(
+                "p50Salinity"
+              ),
+            p75Salinity:
+              sql<number>`PERCENTILE_DISC(0.75) WITHIN GROUP (ORDER BY ${droneData.salinity})`.as(
+                "p75Salinity"
+              )
+          }
+        : {}),
+      ...(selectedFields.includes("pressure")
+        ? {
+            minPressure: min(droneData.pressure),
+            maxPressure: max(droneData.pressure),
+            avgPressure: avg(droneData.pressure),
+            cntPressure: count(droneData.pressure),
+            stdPressure: sql<number>`STDDEV_SAMP(${droneData.pressure})`.as(
+              "stdPressure"
+            ),
+            varPressure: sql<number>`VAR_SAMP(${droneData.pressure})`.as(
+              "varPressure"
+            ),
+            p25Pressure:
+              sql<number>`PERCENTILE_DISC(0.25) WITHIN GROUP (ORDER BY ${droneData.pressure})`.as(
+                "p25Pressure"
+              ),
+            p50Pressure:
+              sql<number>`PERCENTILE_DISC(0.5) WITHIN GROUP (ORDER BY ${droneData.pressure})`.as(
+                "p50Pressure"
+              ),
+            p75Pressure:
+              sql<number>`PERCENTILE_DISC(0.75) WITHIN GROUP (ORDER BY ${droneData.pressure})`.as(
+                "p75Pressure"
+              )
+          }
+        : {}),
+      ...(selectedFields.includes("temperature")
+        ? {
+            minTemperature: min(droneData.temperature),
+            maxTemperature: max(droneData.temperature),
+            avgTemperature: avg(droneData.temperature),
+            cntTemperature: count(droneData.temperature),
+            stdTemperature:
+              sql<number>`STDDEV_SAMP(${droneData.temperature})`.as(
+                "stdTemperature"
+              ),
+            varTemperature: sql<number>`VAR_SAMP(${droneData.temperature})`.as(
+              "varTemperature"
+            ),
+            p25Temperature:
+              sql<number>`PERCENTILE_DISC(0.25) WITHIN GROUP (ORDER BY ${droneData.temperature})`.as(
+                "p25Temperature"
+              ),
+            p50Temperature:
+              sql<number>`PERCENTILE_DISC(0.5) WITHIN GROUP (ORDER BY ${droneData.temperature})`.as(
+                "p50Temperature"
+              ),
+            p75Temperature:
+              sql<number>`PERCENTILE_DISC(0.75) WITHIN GROUP (ORDER BY ${droneData.temperature})`.as(
+                "p75Temperature"
+              )
+          }
+        : {}),
+      ...(selectedFields.includes("turbidity")
+        ? {
+            minTurbidity: min(droneData.turbidity),
+            maxTurbidity: max(droneData.turbidity),
+            avgTurbidity: avg(droneData.turbidity),
+            cntTurbidity: count(droneData.turbidity),
+            stdTurbidity: sql<number>`STDDEV_SAMP(${droneData.turbidity})`.as(
+              "stdTurbidity"
+            ),
+            varTurbidity: sql<number>`VAR_SAMP(${droneData.turbidity})`.as(
+              "varTurbidity"
+            ),
+            p25Turbidity:
+              sql<number>`PERCENTILE_DISC(0.25) WITHIN GROUP (ORDER BY ${droneData.turbidity})`.as(
+                "p25Turbidity"
+              ),
+            p50Turbidity:
+              sql<number>`PERCENTILE_DISC(0.5) WITHIN GROUP (ORDER BY ${droneData.turbidity})`.as(
+                "p50Turbidity"
+              ),
+            p75Turbidity:
+              sql<number>`PERCENTILE_DISC(0.75) WITHIN GROUP (ORDER BY ${droneData.turbidity})`.as(
+                "p75Turbidity"
+              )
+          }
+        : {}),
+      ...(selectedFields.includes("chlorophyll")
+        ? {
+            minChlorophyll: min(droneData.chlorophyll),
+            maxChlorophyll: max(droneData.chlorophyll),
+            avgChlorophyll: avg(droneData.chlorophyll),
+            cntChlorophyll: count(droneData.chlorophyll),
+            stdChlorophyll:
+              sql<number>`STDDEV_SAMP(${droneData.chlorophyll})`.as(
+                "stdChlorophyll"
+              ),
+            varChlorophyll: sql<number>`VAR_SAMP(${droneData.chlorophyll})`.as(
+              "varChlorophyll"
+            ),
+            p25Chlorophyll:
+              sql<number>`PERCENTILE_DISC(0.25) WITHIN GROUP (ORDER BY ${droneData.chlorophyll})`.as(
+                "p25Chlorophyll"
+              ),
+            p50Chlorophyll:
+              sql<number>`PERCENTILE_DISC(0.5) WITHIN GROUP (ORDER BY ${droneData.chlorophyll})`.as(
+                "p50Chlorophyll"
+              ),
+            p75Chlorophyll:
+              sql<number>`PERCENTILE_DISC(0.75) WITHIN GROUP (ORDER BY ${droneData.chlorophyll})`.as(
+                "p75Chlorophyll"
+              )
+          }
+        : {}),
+      ...(selectedFields.includes("oxygen")
+        ? {
+            minOxygen: min(droneData.oxygen),
+            maxOxygen: max(droneData.oxygen),
+            avgOxygen: avg(droneData.oxygen),
+            cntOxygen: count(droneData.oxygen),
+            stdOxygen: sql<number>`STDDEV_SAMP(${droneData.oxygen})`.as(
+              "stdOxygen"
+            ),
+            varOxygen: sql<number>`VAR_SAMP(${droneData.oxygen})`.as(
+              "varOxygen"
+            ),
+            p25Oxygen:
+              sql<number>`PERCENTILE_DISC(0.25) WITHIN GROUP (ORDER BY ${droneData.oxygen})`.as(
+                "p25Oxygen"
+              ),
+            p50Oxygen:
+              sql<number>`PERCENTILE_DISC(0.5) WITHIN GROUP (ORDER BY ${droneData.oxygen})`.as(
+                "p50Oxygen"
+              ),
+            p75Oxygen:
+              sql<number>`PERCENTILE_DISC(0.75) WITHIN GROUP (ORDER BY ${droneData.oxygen})`.as(
+                "p75Oxygen"
+              )
+          }
+        : {})
+    })
+    .from(droneData)
     .limit(1);
 
   return data;
