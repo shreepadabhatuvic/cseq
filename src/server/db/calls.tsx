@@ -34,7 +34,7 @@ export const getHistData = async (
   const data = await db
     .with(fullData)
     .select({
-      bucket: fullData.bucket,
+      //bucket: fullData.bucket,
       date: sql<Date>`TO_TIMESTAMP(PERCENTILE_DISC(0.5) WITHIN GROUP (ORDER BY CAST(EXTRACT(epoch FROM ${fullData.date}) AS INTEGER)))::TIMESTAMP`.as(
         "date"
       ),
@@ -94,7 +94,7 @@ export const getDroneData = async (selectedFields: string[]) => {
   const data = await db
     .with(fullData)
     .select({
-      bucket: fullData.bucket,
+      //bucket: fullData.bucket,
       date: sql<Date>`TO_TIMESTAMP(PERCENTILE_DISC(0.5) WITHIN GROUP (ORDER BY CAST(EXTRACT(epoch FROM ${fullData.date}) AS INTEGER)))::TIMESTAMP`.as(
         "date"
       ),
@@ -131,9 +131,12 @@ export const getDroneData = async (selectedFields: string[]) => {
 };
 export const getDateRange = async () => {
   const data = await db
-    .select({ startDate: min(oncData.date), endDate: max(oncData.date) })
+    .select({
+      startDate: min(oncData.date),
+      endDate: max(oncData.date),
+      count: count(oncData.id)
+    })
     .from(oncData);
-
   return data;
 };
 

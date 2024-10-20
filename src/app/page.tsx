@@ -7,6 +7,7 @@ export default async function HomePage() {
   const dateRange = await getDateRange();
   const startDate = dateRange[0]?.startDate;
   const endDate = dateRange[0]?.endDate;
+  console.log(startDate, endDate);
 
   if (!startDate || !endDate) {
     console.error("Date range is undefined or incomplete.");

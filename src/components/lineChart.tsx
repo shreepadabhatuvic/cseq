@@ -16,6 +16,7 @@ type lineChartProps = {
   data: oncDataSelect[];
   selectedFields: string[];
   aggregation?: "hour" | "day" | "month" | "year";
+  predictions?: boolean;
 };
 
 const cMap = new Map([
@@ -32,7 +33,8 @@ const cMap = new Map([
 const MultiLineChart = ({
   data,
   selectedFields,
-  aggregation
+  aggregation,
+  predictions
 }: lineChartProps) => {
   if (!data) return null;
   return (
@@ -53,18 +55,36 @@ const MultiLineChart = ({
             />
           );
         })}
+        {predictions &&
+          selectedFields.map((field, idx) => {
+            return (
+              <Line
+                type="monotone"
+                dataKey={`pred_${field}`}
+                name={`predicted ${field}`}
+                key={idx + selectedFields.length}
+                dot={true}
+                stroke={cMap.get(field)}
+              />
+            );
+          })}
         <YAxis />
         <XAxis
           dataKey="date"
           tickFormatter={(x) => {
-            if (aggregation === "hour") {
-              return format(new Date(x as Date), "dd MMM HH:mm");
-            } else if (aggregation === "day") {
-              return format(new Date(x as Date), "dd MMM");
-            } else if (aggregation === "month") {
-              return format(new Date(x as Date), "MMM yy");
-            } else {
-              return format(new Date(x as Date), "yyyy");
+            try {
+              if (aggregation === "hour") {
+                return format(new Date(x as Date), "dd MMM HH:mm");
+              } else if (aggregation === "day") {
+                return format(new Date(x as Date), "dd MMM");
+              } else if (aggregation === "month") {
+                return format(new Date(x as Date), "MMM yy");
+              } else {
+                return format(new Date(x as Date), "yyyy");
+              }
+            } catch (e) {
+              console.log(e, x);
+              return x as string;
             }
           }}
           padding={{ left: 30, right: 10 }}

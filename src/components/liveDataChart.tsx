@@ -25,7 +25,7 @@ const LiveDataChart = () => {
   const [res, setRes] = useState<oncDataSelect[]>([]);
   const [statData, setStatData] = useState<statTableType[]>([]);
   const [selectedFields, setSelectedFields] = useState<string[]>([
-    "chlorophyll"
+    "temperature"
   ]);
 
   useEffect(() => {
