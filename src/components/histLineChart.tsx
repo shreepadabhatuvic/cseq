@@ -164,6 +164,13 @@ const HistLineChart = ({ startDate, endDate }: HistLineChartProps) => {
               checked={predictions}
               onClick={() => {
                 setPredictions((pred) => !pred);
+                /*setDateRange((prev) => {
+                  const fromDate: Date | undefined = prev.to
+                    ? new Date(prev.to.getTime() - 100 * 24 * 60 * 60 * 1000)
+                    : undefined;
+                  console.log(fromDate);
+                  return { from: fromDate, to: prev.to };
+                });*/
               }}
             />
             <Popover>
