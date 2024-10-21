@@ -21,15 +21,24 @@ import { oncData } from "~/server/db/schema";
 import { Calendar } from "./ui/calendar";
 import { Calendar as CalendarIcon } from "lucide-react";
 import { type DateRange } from "react-day-picker";
-import { format, differenceInDays, differenceInMonths } from "date-fns";
+import { format, differenceInDays, differenceInMonths, set } from "date-fns";
 import { cn } from "~/lib/utils";
 import { Separator } from "./ui/separator";
 import { StatTable } from "./dataTable/statTable";
 import { columns, type statTableType } from "~/components/dataTable/columns";
+import { Switch } from "./ui/switch";
+import { Label } from "./ui/label";
+import { type predDataType, getPredictionData } from "~/server/fastapi/calls";
 
 type HistLineChartProps = {
   startDate?: Date;
   endDate?: Date;
+};
+
+type PredRes = {
+  data: predDataType[];
+  fromDate: Date;
+  toDate: Date;
 };
 
 const HistLineChart = ({ startDate, endDate }: HistLineChartProps) => {
@@ -45,6 +54,7 @@ const HistLineChart = ({ startDate, endDate }: HistLineChartProps) => {
   const [aggregation, setAggregation] = useState<
     "hour" | "day" | "month" | "year"
   >("hour");
+  const [predictions, setPredictions] = useState(false);
 
   useEffect(() => {
     const daysDifference = differenceInDays(dateRange.to!, dateRange.from!);
@@ -57,28 +67,42 @@ const HistLineChart = ({ startDate, endDate }: HistLineChartProps) => {
     } else if (monthsDifference > 1 && monthsDifference <= 30) {
       aggregation = "month";
     } else {
-      aggregation = "year";
+      aggregation = "month";
     }
 
     setAggregation(() => aggregation);
 
     const fetchData = async () => {
       try {
-        const dataPointsCall: Promise<oncDataSelect[]> = getHistData(
-          selectedFields,
-          dateRange.from ? dateRange.from : new Date(),
-          dateRange.to ? dateRange.to : new Date()
-        ) as Promise<oncDataSelect[]>;
-
         const statsCall: Promise<oncStatsType[]> = getStats(
           selectedFields,
           dateRange.from!,
           dateRange.to!
         ) as Promise<oncStatsType[]>;
-        const [dataPoints, stats] = await Promise.all([
-          dataPointsCall,
-          statsCall
-        ]);
+
+        let dataPoints: oncDataSelect[] | predDataType[];
+        let predData: PredRes;
+        let stats: oncStatsType[];
+        if (predictions) {
+          const predCall: Promise<PredRes> = getPredictionData(
+            selectedFields,
+            dateRange.from ? dateRange.from : new Date(),
+            dateRange.to ? dateRange.to : new Date()
+          ) as Promise<PredRes>;
+
+          [predData, stats] = await Promise.all([predCall, statsCall]);
+          setDateRange((prev) => ({ from: predData.fromDate, to: prev.to }));
+          dataPoints = predData.data;
+        } else {
+          const dataPointsCall: Promise<oncDataSelect[]> = getHistData(
+            selectedFields,
+            dateRange.from ? dateRange.from : new Date(),
+            dateRange.to ? dateRange.to : new Date()
+          ) as Promise<oncDataSelect[]>;
+
+          [dataPoints, stats] = await Promise.all([dataPointsCall, statsCall]);
+        }
+
         setRes(() => dataPoints);
         setStatData(() =>
           selectedFields.map((field) => {
@@ -116,7 +140,7 @@ const HistLineChart = ({ startDate, endDate }: HistLineChartProps) => {
     fetchData().catch((error) => {
       console.error("Unhandled promise rejection:", error);
     });
-  }, [selectedFields, dateRange]);
+  }, [selectedFields, dateRange, predictions]);
 
   const handleCheckboxChange = (field: string) => {
     setSelectedFields((prevSelectedFields) => {
@@ -132,8 +156,23 @@ const HistLineChart = ({ startDate, endDate }: HistLineChartProps) => {
     <Card className="right-20 top-10">
       <CardHeader>
         <div className="flex items-center justify-between gap-4">
-          <CardTitle>Historical Data</CardTitle>
+          <CardTitle>ONC Data</CardTitle>
           <div className="flex items-center gap-4">
+            <Label htmlFor="predictions">Predictions</Label>
+            <Switch
+              id="predictions"
+              checked={predictions}
+              onClick={() => {
+                setPredictions((pred) => !pred);
+                /*setDateRange((prev) => {
+                  const fromDate: Date | undefined = prev.to
+                    ? new Date(prev.to.getTime() - 100 * 24 * 60 * 60 * 1000)
+                    : undefined;
+                  console.log(fromDate);
+                  return { from: fromDate, to: prev.to };
+                });*/
+              }}
+            />
             <Popover>
               <PopoverTrigger asChild>
                 <Button
@@ -205,6 +244,7 @@ const HistLineChart = ({ startDate, endDate }: HistLineChartProps) => {
           data={res}
           selectedFields={selectedFields}
           aggregation={aggregation}
+          predictions={predictions}
         />
         <Separator className="my-4" />
         <StatTable columns={columns} data={statData} />
