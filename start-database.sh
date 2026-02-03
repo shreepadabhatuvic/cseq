@@ -30,8 +30,14 @@ fi
 # import env variables from .env
 set -a
 source .env
+set +a
 
-DB_PASSWORD=$(echo "$DATABASE_URL" | awk -F':' '{print $3}' | awk -F'@' '{print $1}')
+#DB_PASSWORD=$(echo "$DATABASE_URL" | awk -F':' '{print $3}' | awk -F'@' '{print $1}')
+#echo "DB Password is:'$DB_PASSWORD'"
+
+DB_PASSWORD=$(node -e "console.log(new URL(process.env.DATABASE_URL).password)")
+echo "DB Password is: '$DB_PASSWORD'"
+echo "DB URL '$DATABASE_URL'"
 DB_PORT=$(echo "$DATABASE_URL" | awk -F':' '{print $4}' | awk -F'\/' '{print $1}')
 
 if [ "$DB_PASSWORD" = "password" ]; then

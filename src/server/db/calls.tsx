@@ -1,9 +1,10 @@
 "use server";
 
 import { db } from "~/server/db";
-import { between, max, min, sql, avg, count } from "drizzle-orm";
+import { between, max, min, sql, avg, count, lte, and, gte } from "drizzle-orm";
 import { oncData, droneData } from "~/server/db/schema";
 import { type dronePostReqType } from "~/app/api/drone/route";
+
 
 export const getHistData = async (
   selectedFields: string[],
@@ -70,7 +71,11 @@ export const getHistData = async (
   return data;
 };
 
-export const getDroneData = async (selectedFields: string[]) => {
+export const getDroneData = async (
+  selectedFields: string[],
+  from?: Date | undefined,
+  to?: Date | undefined
+) => {
   const fullData = db.$with("fullData").as(
     db
       .select({
@@ -89,6 +94,9 @@ export const getDroneData = async (selectedFields: string[]) => {
         oxygen: droneData.oxygen
       })
       .from(droneData)
+      .where(
+        and(from ? gte(droneData.date, from): undefined, to ? lte(droneData.date, to): undefined)
+      )
   );
 
   const data = await db
@@ -362,7 +370,11 @@ export const getStats = async (
   return data;
 };
 
-export const getDroneStats = async (selectedFields: string[]) => {
+export const getDroneStats = async (
+  selectedFields: string[],
+  from: Date | undefined,
+  to: Date | undefined
+) => {
   const data = await db
     .select({
       ...(selectedFields.includes("conductivity")
@@ -579,7 +591,7 @@ export const getDroneStats = async (selectedFields: string[]) => {
         : {})
     })
     .from(droneData)
-    .limit(1);
+    .limit(3);
 
   return data;
 };
